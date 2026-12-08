@@ -1,24 +1,16 @@
-# استدعاء module الشبكة
-module "network" {
-  source = "./modules/network" # مسار module الشبكة
-
-  project_name = var.project_name
-  vpc_cidr     = "10.0.0.0/16"
-  public_subnet_cidr  = "10.0.1.0/24"
-  private_subnet_cidr = "10.0.10.0/24"
-}
-
-# استدعاء module السيرفرات (Jenkins Master and Slave)
-module "server" {
-  source = "./modules/server" # مسار module السيرفرات
-
-  project_name         = var.project_name
-  key_pair_name        = var.key_pair_name
-  ami_id               = var.ami_id
-  master_instance_type = var.master_instance_type
-  slave_instance_type  = var.slave_instance_type
-
-  vpc_id                = module.network.vpc_id
-  public_subnet_id      = module.network.public_subnet_id
-  private_subnet_id     = module.network.private_subnet_id
+# Remote state in S3 with native S3 state locking (Terraform >= 1.11).
+# No DynamoDB table is needed: Terraform writes <key>.tflock using S3 conditional writes.
+#
+# Environment-specific values (bucket name) are supplied at init time so no
+# account-specific names are committed:
+#   terraform init -backend-config=backend.hcl
+# See backend.hcl.example.
+terraform {
+  backend "s3" {
+    key          = "clouddevopsproject/terraform.tfstate"
+    region       = "us-east-1"
+    encrypt      = true
+    use_lockfile = true
+    # bucket       -> backend.hcl
+  }
 }

@@ -1,0 +1,2 @@
+# Copy to backend.hcl (git-ignored) and set your own globally unique bucket name.
+bucket = "<your-terraform-state-bucket>"
