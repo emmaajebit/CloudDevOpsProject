@@ -62,3 +62,24 @@ CloudDevOpsProject/
 - SSH key pair for EC2 access
 
 
+
+## Remote state (S3 with native locking)
+
+State is stored in S3 and locked with `use_lockfile = true` (Terraform >= 1.11); no DynamoDB table is required.
+
+```bash
+# One-time: create a private, versioned, encrypted state bucket
+aws s3api create-bucket --bucket <your-terraform-state-bucket> --region us-east-1
+aws s3api put-bucket-versioning --bucket <your-terraform-state-bucket> \
+  --versioning-configuration Status=Enabled
+aws s3api put-bucket-encryption --bucket <your-terraform-state-bucket> \
+  --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+aws s3api put-public-access-block --bucket <your-terraform-state-bucket> \
+  --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+
+cp backend.hcl.example backend.hcl   # set your bucket name
+terraform init -backend-config=backend.hcl
+# If you already have local state: terraform init -migrate-state -backend-config=backend.hcl
+```
+
+The identity running Terraform needs `s3:ListBucket` on the bucket and `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` on the state key and its `.tflock` object.
